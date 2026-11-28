@@ -35,8 +35,15 @@ def allImagesTypes = [
 // Set to an existing Weekly or LTS version via a replay to simulate a publication (won't push anything)
 def simulateTagPublication = ''
 
+// Container registry credentials not available on ci.jenkins.io
+def withContainerRegistry = false
+
 // Publication only when simulated or on trusted.ci.jenkins.io
-def doPublish = simulateTagPublication ?: infra.isTrustedCiController()
+def doPublish = (!simulateTagPublication.isEmpty())
+if (infra.isTrustedCiController()) {
+    doPublish = true
+    withContainerRegistry = true
+}
 if (doPublish) {
     // No architecture checks on trusted.ci.jenkins.io
     allImagesTypes = allImagesTypes.findAll { imageType, config ->
@@ -81,7 +88,7 @@ allImagesTypes.each { imageType ->
             label = 'linux'
     }
     builds[imageType] = {
-        nodeWithTimeout(label) {
+        nodeWithTimeout(label, withContainerRegistry) {
             withEnv(envVars + [
                 "IMAGE_TYPE=${imageType}",
                 "BUILD_TARGET=${buildTarget}",
@@ -160,27 +167,25 @@ allImagesTypes.each { imageType ->
                             echo 'No tag: no publication'
                             return
                         }
-                        infra.withContainerRegistry {
-                            withEnv([
-                                'DOCKERHUB_ORGANISATION=jenkins',
-                                'DOCKERHUB_REPO=jenkins',
-                                "BAKE_TARGET=${imageType}",
-                            ]) {
-                                if (isUnix()) {
-                                    sh 'make publish'
-                                } else {
-                                    // JDK21 only
-                                    powershell '''
-                                    (Get-Content docker-bake.hcl -Raw) -replace '(variable\\s+"java_releases_to_build"\\s*{\\s*default\\s*=\\s*)\\[[^\\]]*\\]', '$1[21]' | Set-Content docker-bake.hcl
-                                    ./make.ps1 publish -ImageType ${env:IMAGE_TYPE}
-                                    '''
+                        withEnv([
+                            'DOCKERHUB_ORGANISATION=jenkins',
+                            'DOCKERHUB_REPO=jenkins',
+                            "BAKE_TARGET=${imageType}",
+                        ]) {
+                            if (isUnix()) {
+                                sh 'make publish'
+                            } else {
+                                // JDK21 only
+                                powershell '''
+                                (Get-Content docker-bake.hcl -Raw) -replace '(variable\\s+"java_releases_to_build"\\s*{\\s*default\\s*=\\s*)\\[[^\\]]*\\]', '$1[21]' | Set-Content docker-bake.hcl
+                                ./make.ps1 publish -ImageType ${env:IMAGE_TYPE}
+                                '''
 
-                                    // JDK25 only
-                                    powershell '''
-                                    (Get-Content docker-bake.hcl -Raw) -replace '(variable\\s+"java_releases_to_build"\\s*{\\s*default\\s*=\\s*)\\[[^\\]]*\\]', '$1[25]' | Set-Content docker-bake.hcl
-                                    ./make.ps1 publish -ImageType ${env:IMAGE_TYPE}
-                                    '''
-                                }
+                                // JDK25 only
+                                powershell '''
+                                (Get-Content docker-bake.hcl -Raw) -replace '(variable\\s+"java_releases_to_build"\\s*{\\s*default\\s*=\\s*)\\[[^\\]]*\\]', '$1[25]' | Set-Content docker-bake.hcl
+                                ./make.ps1 publish -ImageType ${env:IMAGE_TYPE}
+                                '''
                             }
                         }
                     }
@@ -192,7 +197,7 @@ allImagesTypes.each { imageType ->
 
 parallel builds
 
-void nodeWithTimeout(String label, def body) {
+void nodeWithTimeout(String label, boolean withContainerRegistry, def body) {
     int retryCounter = 0
     retry(count: 2, conditions: [agent(), nonresumable()]) {
         String resolvedAgentLabel = label
@@ -206,7 +211,13 @@ void nodeWithTimeout(String label, def body) {
         retryCounter++
         node(resolvedAgentLabel) {
             timeout(time: 60, unit: 'MINUTES') {
-                body.call()
+                if (withContainerRegistry) {
+                    infra.withContainerRegistry {
+                        body.call()
+                    }
+                } else {
+                    body.call()
+                }
             }
         }
     }
