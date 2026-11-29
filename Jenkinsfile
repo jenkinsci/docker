@@ -53,12 +53,14 @@ if (doPublish) {
 
 def tag = simulateTagPublication ?: env.TAG_NAME
 
+// Jenkins version used in builds
+def jenkinsVersion = '2.592'
+
 // Default environment variables
 def envVars = []
 if (tag) {
     // Split to ensure any suffix is not taken in account (but allow suffix tags to trigger rebuilds)
-    def jenkinsVersion = tag.split('-')[0]
-    envVars += ["JENKINS_VERSION=${jenkinsVersion}"]
+    jenkinsVersion = tag.split('-')[0]
     if (doPublish) {
         // Setting WAR_URL to download war from Artifactory instead of mirrors on publication
         envVars += ["WAR_URL=https://repo.jenkins-ci.org/public/org/jenkins-ci/main/jenkins-war/${jenkinsVersion}/jenkins-war-${jenkinsVersion}.war"]
@@ -66,6 +68,7 @@ if (tag) {
         envVars += "PUBLISH=${simulateTagPublication ? 'false' : 'true' }"
     }
 }
+envVars += ["JENKINS_VERSION=${jenkinsVersion}"]
 
 def builds = [:]
 allImagesTypes.each { imageType ->
