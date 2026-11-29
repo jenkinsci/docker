@@ -149,7 +149,7 @@ target "rhel" {
 
 target "windowsservercore" {
   matrix = {
-    java_release    = java_releases_to_build
+    java_release    = java_releases(JAVA_RELEASE_OVERRIDE)
     windows_version = windowsversions()
   }
   name       = "windowsservercore-${windows_version}_jdk${java_release}"
