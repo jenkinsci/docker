@@ -120,7 +120,7 @@ allImagesTypes.each { imageType ->
                         archiveArtifacts artifacts: 'target/build-result-metadata_*.json', allowEmptyArchive: true
                     } else {
                         windowsJavaReleases.each { javaRelease ->
-                            stage(javaRelease) {
+                            stage("jdk${javaRelease}") {
                                 withEnv(["JAVA_RELEASE_OVERRIDE=${javaRelease}"]) {
                                     powershell './make.ps1 build -ImageType ${env:IMAGE_TYPE}'
                                 }
@@ -178,7 +178,7 @@ allImagesTypes.each { imageType ->
                                 sh 'make publish'
                             } else {
                                 windowsJavaReleases.each { javaRelease ->
-                                    stage(javaRelease) {
+                                    stage("jdk${javaRelease}") {
                                         withEnv(["JAVA_RELEASE_OVERRIDE=${javaRelease}"]) {
                                             powershell './make.ps1 publish -ImageType ${env:IMAGE_TYPE}'
                                         }
