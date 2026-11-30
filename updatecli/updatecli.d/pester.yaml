@@ -32,9 +32,9 @@ targets:
     kind: file
     spec:
       file: make.ps1
-      matchpattern: >
-        PesterVersion = (.*)
-      replacepattern: >
+      matchpattern: >-
+        PesterVersion = '(.*)',
+      replacepattern: >-
         PesterVersion = '{{ source "lastVersion" }}',
     scmid: default
 
