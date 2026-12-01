@@ -9,6 +9,12 @@ export BUILDKIT_PROGRESS=plain
 ## Required to have the commit SHA added as a Docker image label
 export COMMIT_SHA=$(shell git rev-parse HEAD)
 
+# Determine whether JENKINS_VERSION is the latest weekly/LTS release
+JENKINS_VERSION ?= 2.592
+latest_jenkins_release_tags := $(shell JENKINS_VERSION="$(JENKINS_VERSION)" "$(ROOT_DIR)/.ci/latest-jenkins-versions.sh")
+$(foreach tag,$(latest_jenkins_release_tags),$(eval $(tag)))
+export LATEST_WEEKLY LATEST_LTS
+
 current_os := $(shell uname -s)
 current_arch := $(shell uname -m)
 
@@ -73,6 +79,10 @@ endif
 ifeq ($(ARCH),amd64)
 	docker run --rm --privileged multiarch/qemu-user-static --reset -p yes
 endif
+
+# Determine latest Jenkins release tags
+latest-release-tags:
+	@JENKINS_VERSION="$(JENKINS_VERSION)" "$(ROOT_DIR)/.ci/latest-jenkins-versions.sh"
 
 # Lint check on all Dockerfiles
 hadolint:
