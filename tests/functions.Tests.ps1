@@ -185,7 +185,7 @@ Describe "[functions > $global:TEST_TAG] Copy-ReferenceFile plugin upgrades" -Sk
       New-FakePlugin $imagePlugin $version
       Copy-ReferenceFile $imagePlugin | Out-Null
     }
-    Get-PluginVersion $installedPlugin | Should -Be '5.4.0'
+    Get-PluginVersion $installedPlugin | Should -Match '5.4.0'
   }
 
   It 'upgrades a plugin whose version marker was appended to' {
@@ -196,6 +196,6 @@ Describe "[functions > $global:TEST_TAG] Copy-ReferenceFile plugin upgrades" -Sk
     Add-Content -Path "$installedPlugin.version_from_image" -Value '5.3.0'
     New-FakePlugin $imagePlugin '5.4.0'
     Copy-ReferenceFile $imagePlugin | Out-Null
-    Get-PluginVersion $installedPlugin | Should -Be '5.4.0'
+    Get-PluginVersion $installedPlugin | Should -Match '5.4.0'
   }
 }

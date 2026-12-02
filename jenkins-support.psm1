@@ -174,7 +174,7 @@ function Copy-ReferenceFile($file) {
         $imageVersion = Get-PluginVersion $file
         if(Test-Path $versionMarker) {
             # the marker used to be appended to, so the version last copied from the image is on its last line
-            $markerVersion = (Get-Content $versionMarker | Select-Object -Last 1).Trim()
+            $markerVersion = (Get-Content -Path $versionMarker -Tail 1).Trim()
             if(Compare-VersionLessThan $markerVersion $containerVersion) {
                 if((Compare-VersionLessThan $containerVersion $imageVersion) -and ![System.String]::IsNullOrWhiteSpace($env:PLUGINS_FORCE_UPGRADE)) {
                     $action = "UPGRADED"
