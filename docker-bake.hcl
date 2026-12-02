@@ -12,7 +12,7 @@ variable "default_java_release" {
 }
 
 variable "JENKINS_VERSION" {
-  default = "2.592"
+  default = "2.593"
 }
 
 variable "WAR_URL" {
@@ -36,7 +36,7 @@ variable "LATEST_LTS" {
 }
 
 variable "PLUGIN_CLI_VERSION" {
-  default = "2.16.0"
+  default = "2.17.0"
 }
 
 variable "COMMIT_SHA" {
@@ -60,7 +60,7 @@ variable "DEBIAN_VERSION" {
 }
 
 variable "RHEL_TAG" {
-  default = "9.9-1795197514"
+  default = "9.9-1796198050"
 }
 
 variable "RHEL_RELEASE_LINE" {

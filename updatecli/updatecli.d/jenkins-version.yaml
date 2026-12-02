@@ -1,24 +1,26 @@
+{{- range $jenkinsRelease := list "weekly" "lts" }}
+{{- $jenkinsReleaseTitle := eq $jenkinsRelease "weekly" | ternary "Weekly" "LTS" }}
 ---
-name: Bump default `JENKINS_VERSION` version
+name: Bump Jenkins {{ $jenkinsReleaseTitle }} version
 
 scms:
   default:
     kind: github
     spec:
-      user: "{{ .github.user }}"
-      email: "{{ .github.email }}"
-      owner: "{{ .github.owner }}"
-      repository: "{{ .github.repository }}"
-      token: "{{ requiredEnv .github.token }}"
-      username: "{{ .github.username }}"
-      branch: "{{ .github.branch }}"
+      user: "{{ $.github.user }}"
+      email: "{{ $.github.email }}"
+      owner: "{{ $.github.owner }}"
+      repository: "{{ $.github.repository }}"
+      token: "{{ requiredEnv $.github.token }}"
+      username: "{{ $.github.username }}"
+      branch: "{{ $.github.branch }}"
 
 sources:
   latestVersion:
     kind: file
-    name: Get latest Jenkins Core release version
+    name: Get latest Jenkins {{ $jenkinsReleaseTitle }} release version
     spec:
-      file: https://updates.jenkins.io/latestCore.txt
+      file: https://updates.jenkins.io/{{ if eq $jenkinsRelease "lts" }}stable/{{ end }}latestCore.txt
 
 conditions:
   isDockerImagePublished:
@@ -29,6 +31,7 @@ conditions:
       image: jenkins/jenkins
 
 targets:
+{{- if eq $jenkinsRelease "weekly" }}
   updateJenkinsVersionInDockerBake:
     name: Update default value of JENKINS_VERSION in docker-bake.hcl
     kind: hcl
@@ -38,7 +41,7 @@ targets:
       file: docker-bake.hcl
       path: variable.JENKINS_VERSION.default
   updateJenkinsVersionInDockerfiles:
-    name: Update value of JENKINS_VERSION in Dockerfile
+    name: Update value of JENKINS_VERSION in Dockerfiles
     kind: dockerfile
     scmid: default
     sourceid: latestVersion
@@ -51,17 +54,6 @@ targets:
       instruction:
         keyword: "ARG"
         matcher: "JENKINS_VERSION"
-  updateJenkinsVersionInGoldenFilesTags:
-    kind: file
-    scmid: default
-    sourceid: latestVersion
-    name: Update value of JENKINS_VERSION in (weekly) golden files for tags
-    spec:
-      files:
-        - tests/golden/expected_tags.txt
-        - tests/golden/expected_tags_latest_weekly.txt
-      matchpattern: :(\d+\.\d+)
-      replacepattern: :{{ source "latestVersion" }}
   updateJenkinsVersionInGoldenFilesEnvVars:
     kind: file
     scmid: default
@@ -80,14 +72,44 @@ targets:
       file: make.ps1
       matchpattern: JenkinsVersion = '(\d+\.\d+)'
       replacepattern: JenkinsVersion = '{{ source "latestVersion" }}'
+  updateJenkinsVersionInJenkinsfile:
+    name: Update value of jenkinsVersion in Jenkinsfile
+    kind: file
+    scmid: default
+    sourceid: latestVersion
+    spec:
+      file: Jenkinsfile
+      matchpattern: def jenkinsVersion = '(\d+\.\d+)'
+      replacepattern: def jenkinsVersion = '{{ source "latestVersion" }}'
+{{- end }}
+  update{{ $jenkinsReleaseTitle }}JenkinsVersionInGoldenFilesTags:
+    kind: file
+    scmid: default
+    sourceid: latestVersion
+    name: Update value of JENKINS_VERSION in {{ $jenkinsReleaseTitle }} golden files for tags
+    spec:
+      files:
+        - tests/golden/expected_tags_latest_{{ $jenkinsRelease }}.txt
+      matchpattern: :(\d+\.\d+{{ if eq $jenkinsRelease "lts" }}.\d+{{ end }})
+      replacepattern: :{{ source "latestVersion" }}
+  update{{ $jenkinsReleaseTitle }}VersionInBakeTests:
+    name: Update latest {{ $jenkinsReleaseTitle }} Jenkins version in bake tests
+    kind: file
+    scmid: default
+    sourceid: latestVersion
+    spec:
+      file: tests/bake.bats
+      matchpattern: 'LATEST_{{ $jenkinsRelease | upper }}_JENKINS_VERSION="[^"]+"'
+      replacepattern: 'LATEST_{{ $jenkinsRelease | upper }}_JENKINS_VERSION="{{ source "latestVersion" }}"'
 
 actions:
   default:
     kind: github/pullrequest
-    title: Bump default `JENKINS_VERSION` to Weekly {{ source "latestVersion" }}
+    title: Bump latest Jenkins {{ $jenkinsReleaseTitle }} version to {{ source "latestVersion" }}
     scmid: default
     spec:
       labels:
         - dependencies
         - jenkins-version
         - skip-changelog
+{{- end }}
