@@ -85,7 +85,7 @@ if (doPublish) {
 def tag = simulateTagPublication ?: env.TAG_NAME
 
 // Jenkins version used in builds
-def jenkinsVersion = '2.592'
+def jenkinsVersion = '2.593'
 
 // Default environment variables
 def envVars = []
