@@ -60,7 +60,7 @@ variable "DEBIAN_VERSION" {
 }
 
 variable "RHEL_TAG" {
-  default = "9.9-1795197514"
+  default = "9.9-1796198050"
 }
 
 variable "RHEL_RELEASE_LINE" {
@@ -149,7 +149,7 @@ target "rhel" {
 
 target "windowsservercore" {
   matrix = {
-    java_release    = java_releases_to_build
+    java_release    = java_releases(JAVA_RELEASE_OVERRIDE)
     windows_version = windowsversions()
   }
   name       = "windowsservercore-${windows_version}_jdk${java_release}"

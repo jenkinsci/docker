@@ -7,8 +7,6 @@ Param(
     [String] $JenkinsVersion = '2.593',
     # Windows flavor and windows version to build
     [String] $ImageType = 'windowsservercore-ltsc2022',
-    # Generate a docker compose file even if it already exists
-    [switch] $OverwriteDockerComposeFile = $false,
     # Print the build and publish command instead of executing them if set
     [switch] $DryRun = $false,
     # Print the publish command instead of executing it if set
@@ -235,13 +233,8 @@ $dockerComposeFile = 'build-windows_{0}.yaml' -f $ImageType
 $baseDockerCmd = 'docker-compose --file={0}' -f $dockerComposeFile
 $baseDockerBuildCmd = '{0} build --parallel=1 --pull' -f $baseDockerCmd
 
-# Generate the docker compose file if it doesn't exists or if the parameter OverwriteDockerComposeFile is set
-if ((Test-Path $dockerComposeFile) -and -not $OverwriteDockerComposeFile) {
-    Write-Host "= PREPARE: The docker compose file '$dockerComposeFile' containing the image definitions already exists."
-} else {
-    Write-Host "= PREPARE: Initialize the docker compose file '$dockerComposeFile' containing the image definitions."
-    Initialize-DockerComposeFile -ImageType $ImageType -DockerComposeFile $dockerComposeFile
-}
+Write-Host "= PREPARE: Initialize the docker compose file '$dockerComposeFile' containing the image definitions."
+Initialize-DockerComposeFile -ImageType $ImageType -DockerComposeFile $dockerComposeFile
 
 Write-Host '= PREPARE: List of images and tags to be processed:'
 Invoke-Expression "$baseDockerCmd config"

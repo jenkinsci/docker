@@ -147,18 +147,13 @@ imageTypesToBuild.each { imageType ->
                         sh 'make "${BUILD_TARGET}"'
                         archiveArtifacts artifacts: 'target/build-result-metadata_*.json', allowEmptyArchive: true
                     } else {
-                        // JDK21 only
-                        powershell '''
-                        (Get-Content docker-bake.hcl -Raw) -replace '(variable\\s+"java_releases_to_build"\\s*{\\s*default\\s*=\\s*)\\[[^\\]]*\\]', '$1[21]' | Set-Content docker-bake.hcl
-                        ./make.ps1 build -ImageType ${env:IMAGE_TYPE} -OverwriteDockerComposeFile
-                        '''
-
-                        // JDK25 only
-                        powershell '''
-                        (Get-Content docker-bake.hcl -Raw) -replace '(variable\\s+"java_releases_to_build"\\s*{\\s*default\\s*=\\s*)\\[[^\\]]*\\]', '$1[25]' | Set-Content docker-bake.hcl
-                        ./make.ps1 build -ImageType ${env:IMAGE_TYPE} -OverwriteDockerComposeFile
-                        '''
-
+                        windowsJavaReleases.each { javaRelease ->
+                            stage("jdk${javaRelease}") {
+                                withEnv(["JAVA_RELEASE_OVERRIDE=${javaRelease}"]) {
+                                    powershell './make.ps1 build -ImageType ${env:IMAGE_TYPE}'
+                                }
+                            }
+                        }
                         archiveArtifacts artifacts: 'build-windows_*.yaml', allowEmptyArchive: true
                     }
                 }
@@ -172,18 +167,19 @@ imageTypesToBuild.each { imageType ->
                                 sh 'make prepare-test'
                                 sh 'make "test-${IMAGE_TYPE}"'
                             } else {
-                                def windowsTestStatus = powershell(
-                                    script: '''
-                                    (Get-Content docker-bake.hcl -Raw) -replace '(variable\\s+"java_releases_to_build"\\s*{\\s*default\\s*=\\s*)\\[[^\\]]*\\]', '$1[21]' | Set-Content docker-bake.hcl
-                                    ./make.ps1 test -ImageType ${env:IMAGE_TYPE} -OverwriteDockerComposeFile
-                                    (Get-Content docker-bake.hcl -Raw) -replace '(variable\\s+"java_releases_to_build"\\s*{\\s*default\\s*=\\s*)\\[[^\\]]*\\]', '$1[25]' | Set-Content docker-bake.hcl
-                                    ./make.ps1 test -ImageType ${env:IMAGE_TYPE} -OverwriteDockerComposeFile
-                                    ''',
-                                    returnStatus: true
-                                )
-                                if (windowsTestStatus > 0) {
-                                    // If something bad happened let's clean up the docker images
-                                    error('Windows test stage failed.')
+                                windowsJavaReleases.each { javaRelease ->
+                                    stage("jdk${javaRelease}") {
+                                        withEnv(["JAVA_RELEASE_OVERRIDE=${javaRelease}"]) {
+                                            def windowsTestStatus = powershell(
+                                                script: './make.ps1 test -ImageType ${env:IMAGE_TYPE}',
+                                                returnStatus: true
+                                            )
+                                            if (windowsTestStatus > 0) {
+                                                // If something bad happened let's clean up the docker images
+                                                error('Windows test stage failed.')
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         } catch (err) {
@@ -209,17 +205,13 @@ imageTypesToBuild.each { imageType ->
                             if (isUnix()) {
                                 sh 'make publish'
                             } else {
-                                // JDK21 only
-                                powershell '''
-                                (Get-Content docker-bake.hcl -Raw) -replace '(variable\\s+"java_releases_to_build"\\s*{\\s*default\\s*=\\s*)\\[[^\\]]*\\]', '$1[21]' | Set-Content docker-bake.hcl
-                                ./make.ps1 publish -ImageType ${env:IMAGE_TYPE}
-                                '''
-
-                                // JDK25 only
-                                powershell '''
-                                (Get-Content docker-bake.hcl -Raw) -replace '(variable\\s+"java_releases_to_build"\\s*{\\s*default\\s*=\\s*)\\[[^\\]]*\\]', '$1[25]' | Set-Content docker-bake.hcl
-                                ./make.ps1 publish -ImageType ${env:IMAGE_TYPE}
-                                '''
+                                windowsJavaReleases.each { javaRelease ->
+                                    stage("jdk${javaRelease}") {
+                                        withEnv(["JAVA_RELEASE_OVERRIDE=${javaRelease}"]) {
+                                            powershell './make.ps1 publish -ImageType ${env:IMAGE_TYPE}'
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
