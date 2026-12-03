@@ -24,6 +24,8 @@ We recommend https://www.gnu.org/software/parallel/[GNU Parallel] for parallel t
 
 Tests currently do not work on Mac M1 due to a link:https://docs.docker.com/docker-for-mac/release-notes/#known-issues[known issue] in 'Docker Desktop 3.4.0'.
 
+NOTE: run `make help` to see available targets and their description.
+
 == Building
 
 === Linux
