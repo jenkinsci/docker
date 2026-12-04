@@ -15,6 +15,10 @@ variable "JENKINS_VERSION" {
   default = "2.593"
 }
 
+variable "IMAGE_REVISION" {
+  default = 0
+}
+
 variable "WAR_URL" {
   default = ""
 }
@@ -200,28 +204,43 @@ function "is_jenkins_version_weekly" {
   result = length(regexall("[0-9]+[.]", JENKINS_VERSION)) < 2 ? true : false
 }
 
-# return a tag prefixed by the Jenkins version
+# Return floating and immutable tags prefixed by the Jenkins version
+# For retrocompatibility purpose, tags with image revision are added
+# only if the image revision doesn't have its default value of 0
 function "_tag_jenkins_version" {
   params = [tag]
-  result = notequal(tag, "") ? "${REGISTRY}/${JENKINS_REPO}:${JENKINS_VERSION}-${tag}" : "${REGISTRY}/${JENKINS_REPO}:${JENKINS_VERSION}"
+  result = concat(
+    [
+      notequal(tag, "")
+      ? "${REGISTRY}/${JENKINS_REPO}:${JENKINS_VERSION}-${tag}"
+      : "${REGISTRY}/${JENKINS_REPO}:${JENKINS_VERSION}"
+    ],
+    IMAGE_REVISION > 0
+    ? [
+        notequal(tag, "")
+        ? "${REGISTRY}/${JENKINS_REPO}:${JENKINS_VERSION}-${IMAGE_REVISION}-${tag}"
+        : "${REGISTRY}/${JENKINS_REPO}:${JENKINS_VERSION}-${IMAGE_REVISION}"
+      ]
+    : []
+  )
 }
 
-# return a tag optionally prefixed by the Jenkins version
+# Return tags optionally prefixed by the Jenkins version
 function "tag" {
   params = [prepend_jenkins_version, tag]
-  result = equal(prepend_jenkins_version, true) ? _tag_jenkins_version(tag) : "${REGISTRY}/${JENKINS_REPO}:${tag}"
+  result = equal(prepend_jenkins_version, true) ? _tag_jenkins_version(tag) : ["${REGISTRY}/${JENKINS_REPO}:${tag}"]
 }
 
-# return a weekly optionally prefixed by the Jenkins version
+# Return weekly tags optionally prefixed by the Jenkins version
 function "tag_weekly" {
   params = [prepend_jenkins_version, tag]
-  result = equal(LATEST_WEEKLY, "true") ? tag(prepend_jenkins_version, tag) : ""
+  result = equal(LATEST_WEEKLY, "true") ? tag(prepend_jenkins_version, tag) : []
 }
 
-# return a LTS optionally prefixed by the Jenkins version
+# Return LTS tags optionally prefixed by the Jenkins version
 function "tag_lts" {
   params = [prepend_jenkins_version, tag]
-  result = equal(LATEST_LTS, "true") ? tag(prepend_jenkins_version, tag) : ""
+  result = equal(LATEST_LTS, "true") ? tag(prepend_jenkins_version, tag) : []
 }
 
 # return WAR_URL if not empty, get.jenkins.io URL depending on JENKINS_VERSION release line otherwise
@@ -277,45 +296,64 @@ function "linux_tags" {
     ## Debian variants
     is_debian_variant(distribution)
     ? debian_tags(distribution, jdk)
-
-    : [
+    : flatten([
       ## Always publish explicit jdk tag
       tag(true, "${distribution}-jdk${jdk}"),
       tag_weekly(false, "${distribution}-jdk${jdk}"),
       tag_lts(false, "lts-${distribution}-jdk${jdk}"),
 
       # Special case for Alpine
-      is_alpine(distribution) ? tag_weekly(false, "alpine${ALPINE_SHORT_TAG}-jdk${jdk}") : "",
+      is_alpine(distribution) ? tag_weekly(false, "alpine${ALPINE_SHORT_TAG}-jdk${jdk}") : [],
 
       # Special case for RHEL
-      is_rhel(distribution) ? tag_lts(true, "lts-${distribution}-jdk${jdk}") : "",
+      is_rhel(distribution) ? tag_lts(true, "lts-${distribution}-jdk${jdk}") : [],
 
       ## Default JDK extra short tags (except for current rhel)
-      is_default_java_release(jdk) && !is_rhel(distribution) ? tag(true, distribution) : "",
-      is_default_java_release(jdk) && !is_rhel(distribution) ? tag_weekly(false, distribution) : "",
-      is_default_java_release(jdk) && !is_rhel(distribution) ? tag_lts(false, "lts-${distribution}") : "",
-      is_default_java_release(jdk) && !is_rhel(distribution) ? tag_lts(true, "lts-${distribution}") : "",
-    ]
+      is_default_java_release(jdk) && !is_rhel(distribution) ? tag(true, distribution) : [],
+      is_default_java_release(jdk) && !is_rhel(distribution) ? tag_weekly(false, distribution) : [],
+      is_default_java_release(jdk) && !is_rhel(distribution) ? tag_lts(false, "lts-${distribution}") : [],
+      is_default_java_release(jdk) && !is_rhel(distribution) ? tag_lts(true, "lts-${distribution}") : [],
+    ])
   )
+}
+
+# Return an array of tags for debian images depending on the variant and the jdk passed as parameters
+function "debian_tags" {
+  params = [variant, jdk]
+  result = flatten([
+    ## Default tags including jdk
+    tag(true, slim_prefix(variant, "jdk${jdk}")),
+    tag_weekly(false, slim_prefix(variant, "jdk${jdk}")),
+    tag_lts(false, "${slim_suffix(variant, "lts")}-jdk${jdk}"),
+    # Tags for debian only
+    is_debian_slim(variant) ? [] : tag_weekly(false, slim_prefix(variant, "latest-jdk${jdk}")),
+    is_debian_slim(variant) ? [] : tag_lts(true, "${slim_suffix(variant, "lts")}-jdk${jdk}"),
+
+    ## If default jdk, short tags
+    is_default_java_release(jdk) ? tag(true, slim_prefix(variant, "")) : [],
+    is_default_java_release(jdk) ? tag_weekly(false, slim_prefix(variant, "latest")) : [],
+    is_default_java_release(jdk) ? tag_lts(false, slim_suffix(variant, "lts")) : [],
+    is_default_java_release(jdk) ? tag_lts(true, slim_suffix(variant, "lts")) : [],
+  ])
 }
 
 # Return an array of tags depending on the agent type, the jdk
 # and the flavor and version of Windows passed as parameters (ex: windowsservercore-ltsc2022)
 function "windows_tags" {
   params = [distribution, jdk]
-  result = [
+  result = flatten([
     ## Always publish explicit jdk tag
     tag(true, "jdk${jdk}-hotspot-${distribution}"),
     tag_weekly(false, "jdk${jdk}-hotspot-${distribution}"),
     tag_lts(false, "lts-jdk${jdk}-hotspot-${distribution}"),
 
     ## Default JDK extra short tags
-    is_default_java_release(jdk) ? tag(true, "hotspot-${distribution}") : "",
-    is_default_java_release(jdk) ? tag_weekly(false, distribution) : "",
-    is_default_java_release(jdk) ? tag_weekly(true, distribution) : "",
-    is_default_java_release(jdk) ? tag_lts(false, "lts-${distribution}") : "",
-    is_default_java_release(jdk) ? tag_lts(true, distribution) : "",
-  ]
+    is_default_java_release(jdk) ? tag(true, "hotspot-${distribution}") : [],
+    is_default_java_release(jdk) ? tag_weekly(false, distribution) : [],
+    is_default_java_release(jdk) ? tag_weekly(true, distribution) : [],
+    is_default_java_release(jdk) ? tag_lts(false, "lts-${distribution}") : [],
+    is_default_java_release(jdk) ? tag_lts(true, distribution) : [],
+  ])
 }
 
 # Return if the distribution passed in parameter is Alpine
@@ -358,26 +396,6 @@ function "slim_suffix" {
   result = (is_debian_slim(variant)
     ? (equal("", text) ? "slim" : "${text}-slim")
   : text)
-}
-
-# Return an array of tags for debian images depending on the variant and the jdk passed as parameters
-function "debian_tags" {
-  params = [variant, jdk]
-  result = [
-    ## Default tags including jdk
-    tag(true, slim_prefix(variant, "jdk${jdk}")),
-    tag_weekly(false, slim_prefix(variant, "jdk${jdk}")),
-    tag_lts(false, "${slim_suffix(variant, "lts")}-jdk${jdk}"),
-    # Tags for debian only
-    is_debian_slim(variant) ? "" : tag_weekly(false, slim_prefix(variant, "latest-jdk${jdk}")),
-    is_debian_slim(variant) ? "" : tag_lts(true, "${slim_suffix(variant, "lts")}-jdk${jdk}"),
-
-    ## If default jdk, short tags
-    is_default_java_release(jdk) ? tag(true, slim_prefix(variant, "")) : "",
-    is_default_java_release(jdk) ? tag_weekly(false, slim_prefix(variant, "latest")) : "",
-    is_default_java_release(jdk) ? tag_lts(false, slim_suffix(variant, "lts")) : "",
-    is_default_java_release(jdk) ? tag_lts(true, slim_suffix(variant, "lts")) : "",
-  ]
 }
 
 # Return array of Windows version(s) to build
