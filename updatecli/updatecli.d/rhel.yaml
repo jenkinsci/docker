@@ -67,3 +67,4 @@ actions:
       labels:
         - dependencies
         - rhel
+        - variant-rhel
