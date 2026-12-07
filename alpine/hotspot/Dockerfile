@@ -1,4 +1,4 @@
-ARG ALPINE_TAG=3.24.4
+ARG ALPINE_TAG=3.25.0
 
 FROM alpine:"${ALPINE_TAG}" AS jre-and-war
 
