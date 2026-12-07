@@ -12,7 +12,7 @@ Param(
     # Print the publish command instead of executing it if set
     [switch] $DryRunPublication = $false,
     # Pester version to install and use for tests
-    [String] $PesterVersion = '6.2.0',
+    [String] $PesterVersion = '6.3.0',
     # Output debug info for tests: 'empty' (no additional test output), 'debug' (test cmd & stderr output), 'verbose' (test cmd, stderr, stdout output)
     [String] $TestsDebug = ''
 )
