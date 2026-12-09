@@ -4,7 +4,7 @@ Param(
     # Default script target
     [String] $Target = 'build',
     # Jenkins version to include
-    [String] $JenkinsVersion = '2.593',
+    [String] $JenkinsVersion = '2.594',
     # Windows flavor and windows version to build
     [String] $ImageType = 'windowsservercore-ltsc2022',
     # Print the build and publish command instead of executing them if set
@@ -12,7 +12,7 @@ Param(
     # Print the publish command instead of executing it if set
     [switch] $DryRunPublication = $false,
     # Pester version to install and use for tests
-    [String] $PesterVersion = '6.2.0',
+    [String] $PesterVersion = '6.3.0',
     # Output debug info for tests: 'empty' (no additional test output), 'debug' (test cmd & stderr output), 'verbose' (test cmd, stderr, stdout output)
     [String] $TestsDebug = ''
 )
