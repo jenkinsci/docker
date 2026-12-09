@@ -12,7 +12,7 @@ variable "default_java_release" {
 }
 
 variable "JENKINS_VERSION" {
-  default = "2.593"
+  default = "2.594"
 }
 
 variable "WAR_URL" {
