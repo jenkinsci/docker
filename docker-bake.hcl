@@ -60,7 +60,7 @@ variable "DEBIAN_VERSION" {
 }
 
 variable "RHEL_TAG" {
-  default = "9.9-1796806372"
+  default = "9.9-1796882340"
 }
 
 variable "RHEL_RELEASE_LINE" {
