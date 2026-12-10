@@ -60,3 +60,4 @@ actions:
       labels:
         - dependencies
         - gnupg
+        - variant-windows

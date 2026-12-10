@@ -12,28 +12,56 @@ H 6,21 * * 3''')])
 properties(listOfProperties)
 
 // List of targets to build
-def allImagesTypes = [
-    'alpine_jdk21',
-    'alpine_jdk25',
-    'debian_jdk21',
-    'debian_jdk25',
-    'debian-slim_jdk21',
-    'debian-slim_jdk25',
-    'rhel_jdk21',
-    'rhel_jdk25',
-    'windowsservercore-ltsc2022',
-    'windowsservercore-ltsc2025',
+def allImagesTypeAndTheirVariants = [
+    'alpine_jdk21':               ['linux', 'alpine', 'jdk21'],
+    'alpine_jdk25':               ['linux', 'alpine', 'jdk25'],
+    'debian_jdk21':               ['linux', 'debian', 'jdk21'],
+    'debian_jdk25':               ['linux', 'debian', 'jdk25'],
+    'debian-slim_jdk21':          ['linux', 'debian', 'jdk21'],
+    'debian-slim_jdk25':          ['linux', 'debian', 'jdk25'],
+    'rhel_jdk21':                 ['linux', 'rhel', 'jdk21'],
+    'rhel_jdk25':                 ['linux', 'rhel', 'jdk25'],
+    'windowsservercore-ltsc2022': ['windows', 'jdk21', 'jdk25'],
+    'windowsservercore-ltsc2025': ['windows', 'jdk21', 'jdk25'],
     // List of other dedicated architecture Linux builds
     // Sanity check that proves all images build on declared platforms not already built above
     // Note: skipped for tests, and for publication on trusted.ci.jenkins.io (Linux builds are multiarch there)
-    'archcheck_arm64',
-    'archcheck_ppc64le',
-    'archcheck_riscv64',
-    'archcheck_s390x',
+    'archcheck_arm64':            ['linux', 'alpine', 'debian', 'rhel', 'jdk21', 'jdk25'],
+    'archcheck_ppc64le':          ['linux', 'debian', 'rhel', 'jdk21', 'jdk25'],
+    'archcheck_riscv64':          ['linux', 'debian', 'jdk21', 'jdk25'],
+    'archcheck_s390x':            ['linux', 'debian', 'jdk21', 'jdk25'],
 ]
 
 // Specify java release(s) to build for Windows images
-def windowsJavaReleases = [21, 25]
+def allWindowsJavaReleases = [21, 25]
+
+def imageTypesToBuild = allImagesTypeAndTheirVariants.keySet().toList()
+def windowsJavaReleases = allWindowsJavaReleases.collect()
+if (env.CHANGE_ID) {
+    def requestedVariants = []
+    pullRequest.labels.each { label -> 
+        if (label.startsWith('variant-')) {
+            requestedVariants << label.replace('variant-', '')
+        }
+    }
+    if (requestedVariants) {
+        echo "Building only selected variant(s): ${requestedVariants}"
+
+        imageTypesToBuild = allImagesTypeAndTheirVariants.findAll { image, variants ->
+            variants.any { it in requestedVariants }
+        }.keySet().toList()
+
+        // Special case for JDK variants and Windows Java releases
+        if (requestedVariants.any { it ==~ /jdk\d+/ }) {
+            windowsJavaReleases = []
+            requestedVariants.findAll { it.contains('jdk') }.each {
+                windowsJavaReleases += it.replace('jdk', '')
+            }
+            echo "Building only Windows Java release(s): ${windowsJavaReleases}"
+        }
+        echo "Images to build: ${imageTypesToBuild}"
+    }
+}
 
 // Set to an existing Weekly or LTS version via a replay to simulate a publication (won't push anything)
 def simulateTagPublication = ''
@@ -49,7 +77,7 @@ if (infra.isTrustedCiController()) {
 }
 if (doPublish) {
     // No architecture checks on trusted.ci.jenkins.io
-    allImagesTypes = allImagesTypes.findAll { imageType, config ->
+    imageTypesToBuild = imageTypesToBuild.findAll { imageType, config ->
         !imageType.startsWith('archcheck_')
     }
 }
@@ -74,7 +102,7 @@ if (tag) {
 envVars += ["JENKINS_VERSION=${jenkinsVersion}"]
 
 def builds = [:]
-allImagesTypes.each { imageType ->
+imageTypesToBuild.each { imageType ->
     def label
     def buildTarget = 'build-' + imageType
     def skip = doPublish ? 'on publication' : ''
