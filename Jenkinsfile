@@ -86,12 +86,23 @@ def tag = simulateTagPublication ?: env.TAG_NAME
 
 // Jenkins version used in builds
 def jenkinsVersion = '2.594'
+// Default image revision
+// Set to 0 for retrocompatibility allowing to continue publishing tags without revision
+// and to opt-in to tags with revision whenever we want.
+def imageRevision = 0
 
 // Default environment variables
 def envVars = []
 if (tag) {
-    // Split to ensure any suffix is not taken in account (but allow suffix tags to trigger rebuilds)
-    jenkinsVersion = tag.split('-')[0]
+    // If the Git tag includes a revision (e.g. 2.593-1),
+    // additional image tags with that revision will be generated.
+    // Otherwise, no additional revision tags will be generated.
+    def tagParts = tag.split('-')
+    if (tagParts.size() > 2) {
+      error("Invalid git tag: ${tag}. At most one dash is allowed.")
+    }
+    jenkinsVersion = tagParts[0]
+    imageRevision = tagParts.size() > 1 ? tagParts[1] : imageRevision
     if (doPublish) {
         // Setting WAR_URL to download war from Artifactory instead of mirrors on publication
         envVars += ["WAR_URL=https://repo.jenkins-ci.org/public/org/jenkins-ci/main/jenkins-war/${jenkinsVersion}/jenkins-war-${jenkinsVersion}.war"]
@@ -99,7 +110,10 @@ if (tag) {
         envVars += "PUBLISH=${simulateTagPublication ? 'false' : 'true' }"
     }
 }
-envVars += ["JENKINS_VERSION=${jenkinsVersion}"]
+envVars += [
+    "JENKINS_VERSION=${jenkinsVersion}",
+    "IMAGE_REVISION=${imageRevision}",
+]
 
 def builds = [:]
 imageTypesToBuild.each { imageType ->
