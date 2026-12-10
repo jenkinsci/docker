@@ -107,3 +107,4 @@ actions:
         - dependencies
         - debian
         - debian-slim
+        - variant-debian
