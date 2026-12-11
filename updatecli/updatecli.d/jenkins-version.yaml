@@ -90,6 +90,7 @@ targets:
     spec:
       files:
         - tests/golden/expected_tags_latest_{{ $jenkinsRelease }}.txt
+        - tests/golden/expected_tags_latest_{{ $jenkinsRelease }}_with_revisions.txt
       matchpattern: :(\d+\.\d+{{ if eq $jenkinsRelease "lts" }}.\d+{{ end }})
       replacepattern: :{{ source "latestVersion" }}
   update{{ $jenkinsReleaseTitle }}VersionInBakeTests:
