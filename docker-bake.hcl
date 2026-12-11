@@ -64,7 +64,7 @@ variable "DEBIAN_VERSION" {
 }
 
 variable "RHEL_TAG" {
-  default = "9.9-1796882340"
+  default = "9.9-1796766406"
 }
 
 variable "RHEL_RELEASE_LINE" {
@@ -217,10 +217,10 @@ function "_tag_jenkins_version" {
     ],
     IMAGE_REVISION > 0
     ? [
-        notequal(tag, "")
-        ? "${REGISTRY}/${JENKINS_REPO}:${JENKINS_VERSION}-${IMAGE_REVISION}-${tag}"
-        : "${REGISTRY}/${JENKINS_REPO}:${JENKINS_VERSION}-${IMAGE_REVISION}"
-      ]
+      notequal(tag, "")
+      ? "${REGISTRY}/${JENKINS_REPO}:${JENKINS_VERSION}-${IMAGE_REVISION}-${tag}"
+      : "${REGISTRY}/${JENKINS_REPO}:${JENKINS_VERSION}-${IMAGE_REVISION}"
+    ]
     : []
   )
 }
