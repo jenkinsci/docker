@@ -6,9 +6,9 @@ WORKDIR /test-custom-dockerfile
 # Add there a new weird plugin to assert
 COPY --chown=jenkins:jenkins WEB-INF/ WEB-INF/
 
-USER root
+USER 0
 RUN chown jenkins:jenkins /test-custom-dockerfile
-USER jenkins
+USER 1000
 
 # Copy the original jenkins.war to the custom location, add the weird plugin to
 # the new custom WAR, and run the jenkins-plugin-cli script.

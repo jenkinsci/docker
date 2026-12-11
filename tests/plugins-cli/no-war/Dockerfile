@@ -1,7 +1,7 @@
 FROM bats-jenkins
 
 COPY plugins.txt /usr/share/jenkins/ref/plugins.txt
-USER root
+USER 0
 RUN rm -rf /usr/share/jenkins/jenkins.war
-USER jenkins
+USER 1000
 RUN jenkins-plugin-cli -f /usr/share/jenkins/ref/plugins.txt
