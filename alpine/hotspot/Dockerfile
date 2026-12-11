@@ -50,7 +50,7 @@ RUN case "$(jlink --version 2>&1)" in \
     # - jdk.net: Apache HttpClient 5 (e.g. http_request plugin)
     # - java.naming: logback, used by tools started with the agent JVM (e.g. SonarScanner CLI)
     # - jdk.unsupported: sun.misc.Unsafe (e.g. Groovy in the agent script console)
-    "25"*)  cp -r "${TEMP_JAVA_HOME}" /javaruntime;; \
+    "25"*)  cp -R "${TEMP_JAVA_HOME}" /javaruntime;; \
     *) echo "ERROR: unmanaged jlink version pattern" && exit 1 ;; \
   esac;
 

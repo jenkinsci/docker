@@ -4,11 +4,11 @@ FROM bats-jenkins
 ENV JENKINS_WAR=/test-custom-dockerfile/my-custom-jenkins.war
 WORKDIR /test-custom-dockerfile
 # Add there a new weird plugin to assert
-COPY --chown=jenkins:jenkins WEB-INF/ WEB-INF/
+COPY --chown=1000:1000 WEB-INF/ WEB-INF/
 
-USER root
-RUN chown jenkins:jenkins /test-custom-dockerfile
-USER jenkins
+USER 0
+RUN chown 1000:1000 /test-custom-dockerfile
+USER 1000
 
 # Copy the original jenkins.war to the custom location, add the weird plugin to
 # the new custom WAR, and run the jenkins-plugin-cli script.

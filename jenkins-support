@@ -162,7 +162,7 @@ copy_reference_file() {
             action=${action:-"INSTALLED"}
             log=true
             mkdir -p "$JENKINS_HOME/${dir}"
-            cp -pr "${f}" "$JENKINS_HOME/${rel}";
+            cp -pR "${f}" "$JENKINS_HOME/${rel}";
             # pin plugins on initial copy
             touch "$JENKINS_HOME/${rel}.pinned"
             echo "$image_version" > "$JENKINS_HOME/${version_marker}"
@@ -176,7 +176,7 @@ copy_reference_file() {
             action="INSTALLED"
             log=true
             mkdir -p "$JENKINS_HOME/${dir}"
-            cp -pr "$(realpath "${f}")" "$JENKINS_HOME/${rel}";
+            cp -pR "$(realpath "${f}")" "$JENKINS_HOME/${rel}";
             
             # Perform environment variable substitution on config files (opt-in)
             if [[ "${JENKINS_ENABLE_ENV_SUBST:-false}" == "true" ]]; then
