@@ -321,11 +321,78 @@ To enable Jenkins user access logs from the Jenkins home directory inside a Dock
 
 ### Naming convention in tags
 
-The naming convention for the tags on Docker Hub follows the format `<repository_name>:<tag>`, where the repository name is jenkins/jenkins and where the tag specifies the image version.
-In the case of the LTS and latest versions, the tags are `lts` and `latest`, respectively.
+Jenkins controller Docker image tags distinguish between immutable image revisions and floating tags.
 
-You can use these tags to pull the corresponding Jenkins images from Docker Hub and run them on your system.
-For example, to pull the LTS version of the Jenkins image, use this command: `docker pull jenkins/jenkins:lts`
+#### Version and revision tags
+
+Version-specific tags follow the format:
+
+`<jenkins_version>-<revision>[-<image_variant>]`
+
+For example, for Jenkins `2.595`, the first image revision is published with tags such as:
+
+- `jenkins/jenkins:2.595-1` — Debian, JDK 21 (default image).
+- `jenkins/jenkins:2.595-1-jdk25` — Debian, JDK 25.
+- `jenkins/jenkins:2.595-1-alpine` — Alpine, JDK 21.
+- `jenkins/jenkins:2.595-1-rhel-ubi9-jdk25` — Red Hat Universal Base Image, JDK 25.
+- `jenkins/jenkins:2.595-1-slim` — Debian slim, JDK 21.
+
+Revision-specific tags are **immutable**: once published, they always refer to the same image revision.
+
+A new image revision can be published independently of a Jenkins Core release. For example, an updated image based on Jenkins `2.595` can be published as `2.595-2`, without requiring a new Jenkins Core release.
+
+This is particularly important for security updates. The controller image includes operating system packages and other components that may need security fixes independently of Jenkins Core. Previously, such updates were tied to the Core release cycle, potentially delaying their delivery to users.
+
+Image revisions allow maintainers to publish these updates without waiting for a new Jenkins Core release.
+
+#### Floating tags
+
+Version-specific tags without a revision, such as `2.595`, `2.595-jdk25` and `2.595-alpine`, are **floating tags**.
+
+They always refer to the latest published image revision for their corresponding Jenkins version and image variant.
+
+Floating tags let you follow newer image revisions without changing your image reference. However, their target can change over time, and running containers are not automatically updated: the newer image must still be pulled and the container recreated.
+
+#### Release line aliases
+
+The `latest` and `lts` tags, including their image variant suffixes, are floating aliases:
+
+- `latest` tracks the latest Jenkins Weekly image.
+- `lts` tracks the latest Jenkins LTS image.
+
+These aliases are updated as corresponding releases are published. They can therefore change both the Jenkins Core version and the image revision.
+
+#### Which tag should I use?
+
+**For production deployments, we recommend pinning images by digest.** Unlike tags, image digests uniquely identify an image and cannot be moved to point to another image.
+
+Revision-specific tags are also immutable and provide a more readable way to reference a particular image revision. Pinning to one ensures that subsequent deployments continue to use the same revision, making rollbacks predictable and helping maintain consistency across environments.
+
+For example, using a revision-specific tag:
+
+```bash
+docker pull jenkins/jenkins:2.595-1-jdk25
+```
+
+Or, preferably, pinning to its digest:
+
+```bash
+docker pull jenkins/jenkins:2.595-1-jdk25@sha256:2dce04f2c56553ff56146edd883db3d42e87d3ba2f9d45388b3d8af3a8e0c4ad
+```
+
+When you deliberately want to follow new image revisions, you can instead use a floating version tag:
+
+```bash
+docker pull jenkins/jenkins:2.595-jdk25
+```
+
+Use `lts` or `latest` when you also want to follow changes in the corresponding Jenkins release line, keeping in mind the caveats mentioned above regarding floating tags and image updates.
+
+#### Existing tags
+
+Previously published Docker image tags retain their existing behavior. No retroactive revision tags are created, and existing version-specific tags are not repointed.
+
+Only releases published under the new convention use revision-specific tags and their corresponding floating version tags. The transition starts with weekly release 2.595 (`2.595-1`) and LTS release 2.592.1 (`2.592.1-1`).
 
 ### Docker Compose with Jenkins
 
