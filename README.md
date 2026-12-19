@@ -334,6 +334,7 @@ For example, for Jenkins `2.595`, the first image revision is published with tag
 - `jenkins/jenkins:2.595-1` — Debian, JDK 21 (default image).
 - `jenkins/jenkins:2.595-1-jdk25` — Debian, JDK 25.
 - `jenkins/jenkins:2.595-1-alpine` — Alpine, JDK 21.
+- `jenkins/jenkins:2.595-1-rhel-ubi9-jdk25` — Red Hat Universal Base Image, JDK 25.
 - `jenkins/jenkins:2.595-1-slim` — Debian slim, JDK 21.
 
 Revision-specific tags are **immutable**: once published, they always refer to the same image revision.
@@ -376,7 +377,7 @@ docker pull jenkins/jenkins:2.595-1-jdk25
 Or, preferably, pinning to its digest:
 
 ```bash
-docker pull jenkins/jenkins:2.595-1-jdk25@sha256:<digest>
+docker pull jenkins/jenkins:2.595-1-jdk25@sha256:2dce04f2c56553ff56146edd883db3d42e87d3ba2f9d45388b3d8af3a8e0c4ad
 ```
 
 When you deliberately want to follow new image revisions, you can instead use a floating version tag:
@@ -391,9 +392,9 @@ Use `lts` or `latest` when you also want to follow changes in the corresponding 
 
 Previously published Docker image tags retain their existing behavior. No retroactive revision tags are created, and existing version-specific tags are not repointed.
 
-Only releases published under the new convention use revision-specific tags and their corresponding floating version tags, starting with `2.595-1` for Weekly releases, and `2.592.1-1` for LTS releases.
+Only releases published under the new convention use revision-specific tags and their corresponding floating version tags, starting with `2.595-1` for weekly releases, and `2.592.1-1` for LTS releases.
 
-Only releases published under the new convention use revision-specific tags and their corresponding floating version tags. The transition starts with Weekly release 2.595 (`2.595-1`) and LTS release 2.592.1 (`2.592.1-1`).
+Only releases published under the new convention use revision-specific tags and their corresponding floating version tags. The transition starts with weekly release 2.595 (`2.595-1`) and LTS release 2.592.1 (`2.592.1-1`).
 
 ### Docker Compose with Jenkins
 
