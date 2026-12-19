@@ -392,8 +392,6 @@ Use `lts` or `latest` when you also want to follow changes in the corresponding 
 
 Previously published Docker image tags retain their existing behavior. No retroactive revision tags are created, and existing version-specific tags are not repointed.
 
-Only releases published under the new convention use revision-specific tags and their corresponding floating version tags, starting with `2.595-1` for weekly releases, and `2.592.1-1` for LTS releases.
-
 Only releases published under the new convention use revision-specific tags and their corresponding floating version tags. The transition starts with weekly release 2.595 (`2.595-1`) and LTS release 2.592.1 (`2.592.1-1`).
 
 ### Docker Compose with Jenkins
