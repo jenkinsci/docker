@@ -3,8 +3,8 @@
 _extends: github:jenkinsci/.github:/.github/release-drafter.yml
 # We are using 2-digit weekly versioning here
 version-template: $MAJOR.$MINOR
-tag-template: $NEXT_MINOR_VERSION
-name-template: $NEXT_MINOR_VERSION
+tag-template: $NEXT_MINOR_VERSION-1
+name-template: $NEXT_MINOR_VERSION-1
 template: |
   <!-- Optional: add a release summary here -->
   ## 📦 Jenkins Core updates
