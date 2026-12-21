@@ -60,7 +60,7 @@ variable "DEBIAN_RELEASE_LINE" {
 }
 
 variable "DEBIAN_VERSION" {
-  default = 20261123
+  default = 20261218
 }
 
 variable "RHEL_TAG" {
