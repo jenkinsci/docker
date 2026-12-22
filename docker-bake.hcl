@@ -12,7 +12,7 @@ variable "default_java_release" {
 }
 
 variable "JENKINS_VERSION" {
-  default = "2.595"
+  default = "2.596"
 }
 
 variable "IMAGE_REVISION" {
