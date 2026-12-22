@@ -85,7 +85,7 @@ if (doPublish) {
 def tag = simulateTagPublication ?: env.TAG_NAME
 
 // Jenkins version used in builds
-def jenkinsVersion = '2.595'
+def jenkinsVersion = '2.596'
 // Default image revision
 // Set to 0 for retrocompatibility allowing to continue publishing tags without revision
 // and to opt-in to tags with revision whenever we want.
