@@ -443,12 +443,13 @@ services:
 
 The [plugin-installation-manager-tool](https://github.com/jenkinsci/plugin-installation-manager-tool) supports updating the plugin file for you.
 
-Example command:
+Example command, run from the directory containing your `plugins.txt`:
 
 ```command
 JENKINS_IMAGE=jenkins/jenkins:lts-jdk21
-docker run -it ${JENKINS_IMAGE} bash -c "stty -onlcr && jenkins-plugin-cli -f /usr/share/jenkins/ref/plugins.txt --available-updates --output txt" >  plugins2.txt
-mv plugins2.txt plugins.txt
+docker run --rm -v "$(pwd)/plugins.txt:/usr/share/jenkins/ref/plugins.txt:ro" ${JENKINS_IMAGE} \
+  jenkins-plugin-cli -f /usr/share/jenkins/ref/plugins.txt --available-updates --output txt > plugins2.txt \
+  && mv plugins2.txt plugins.txt
 ```
 
 ## Upgrading
