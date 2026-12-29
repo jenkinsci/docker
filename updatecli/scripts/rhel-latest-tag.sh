@@ -11,7 +11,7 @@
 # - repository: <rhel_release_line>
 # - page_size: 100
 # - page: 0
-# - sort_by: last_update_date[desc]
+# - filter: repositories.tags.name==latest
 
 # The curl command fetches the JSON data containing the tags for the images of the RHEL release line passed in parameter,
 # then parses it using `jq` to find the version associated with the "latest" tag.
@@ -28,7 +28,7 @@ fi
 release_line="$1"
 
 # Correct URL of the Red Hat Container Catalog API for the release line
-URL="https://catalog.redhat.com/api/containers/v1/repositories/registry/registry.access.redhat.com/repository/${release_line}/images?page_size=100&page=0&sort_by=last_update_date%5Bdesc%5D"
+URL="https://catalog.redhat.com/api/containers/v1/repositories/registry/registry.access.redhat.com/repository/${release_line}/images?page_size=100&page=0&filter=repositories.tags.name%3D%3Dlatest"
 
 # Check if jq and curl are installed
 # If they are not installed, exit the script with an error message
@@ -37,7 +37,8 @@ if ! command -v jq >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1; then
     exit 1
 fi
 
-# Fetch release line from registry.access.redhat.com sorted by most recent update date, and keeping only the first page.
+# Fetch only the images tagged "latest" (one per architecture).
+# Do not rely on the most recently updated images: old images are updated too.
 response=$(curl --silent --fail --location --connect-timeout 10 --retry 3 --retry-delay 2 --max-time 30 --header 'accept: application/json' "$URL")
 
 # Check if the response is empty or null
@@ -50,11 +51,11 @@ fi
 # - The response is expected to be a JSON object containing repository data.
 # - The script uses `jq` to:
 #   1. Iterate over all repositories in the `data` array.
-#   2. Extract the `name` of all tags
+#   2. Extract the `name` of all tags of the images tagged "latest"
 #   3. Filter on those containing a hyphen in their name (indicating a long-form tag).
 #   4. Sort the tag names uniquely (`sort -u`).
 #   5. Take the last tag in the sorted list (`tail -n 1`), which is assumed to be the most recent valid tag.
-latest_tag=$(echo "$response" | jq -r '.data[].repositories[].tags[].name' | grep '-' | sort -u | tail -n 1)
+latest_tag=$(echo "$response" | jq -r '.data[].repositories[].tags | map(.name) | select(index("latest")) | .[]' | grep '-' | sort -u | tail -n 1)
 
 
 # Check if the latest_tag is empty
