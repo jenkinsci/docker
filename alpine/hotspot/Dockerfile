@@ -145,6 +145,7 @@ ENV PATH="${JAVA_HOME}/bin:${PATH}"
 COPY --from=jre-and-war /javaruntime $JAVA_HOME
 COPY --from=jre-and-war /war/jenkins.war /usr/share/jenkins/jenkins.war
 
+# hadolint ignore=DL3066
 USER ${user}
 
 COPY jenkins-support /usr/local/bin/jenkins-support

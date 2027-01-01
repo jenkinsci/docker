@@ -88,6 +88,7 @@ RUN New-LocalUser -Name $env:user -AccountNeverExpires -Description 'Jenkins Use
     icacls.exe "$env:JENKINS_HOME" /setowner ${env:user} | Out-Null ; `
     icacls.exe "$env:JENKINS_HOME" /grant:r $('{0}:(CI)(OI)(F)' -f $env:user) /grant 'Administrators:(CI)(OI)(F)' | Out-Null
 
+# hadolint ignore=DL3066
 USER ${user}
 
 # `C:/ProgramData/Jenkins/Reference/` contains all reference configuration we want
